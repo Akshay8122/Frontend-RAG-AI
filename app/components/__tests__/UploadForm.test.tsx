@@ -19,9 +19,8 @@ describe('UploadForm Component', () => {
     const { container } = render(<UploadForm />)
     
     // Check if button exists
-    const uploadButton = screen.getByRole('button', { name: /upload/i })
+    const uploadButton = screen.getByRole('button', { name: /upload file/i })
     expect(uploadButton).toBeDefined()
-    expect(uploadButton.textContent).toBe('Upload')
     
     // Check if the file input exists and has correct accept attribute
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
@@ -29,15 +28,12 @@ describe('UploadForm Component', () => {
     expect(fileInput.getAttribute('accept')).toBe('.pdf,.txt,.docx')
   })
 
-  it('shows alert when form is submitted without a file', async () => {
+  it('disables submit button when no file is selected', () => {
     render(<UploadForm />)
     
-    // Try submitting the form without selecting a file
-    const submitButton = screen.getByRole('button', { name: /upload/i })
-    fireEvent.click(submitButton)
-    
-    // Check if alert was called with the correct message
-    expect(window.alert).toHaveBeenCalledWith('Please select a file first')
+    // Check that the submit button is disabled when no file is selected
+    const submitButton = screen.getByRole('button', { name: /upload file/i })
+    expect(submitButton.hasAttribute('disabled')).toBe(true)
   })
 
   it('uploads file and shows success message on successful upload', async () => {
@@ -57,7 +53,7 @@ describe('UploadForm Component', () => {
     fireEvent.change(fileInput, { target: { files: [file] } })
     
     // Submit the form
-    const submitButton = screen.getByRole('button', { name: /upload/i })
+    const submitButton = screen.getByRole('button', { name: /upload file/i })
     fireEvent.click(submitButton)
     
     // Check if fetch was called correctly
@@ -67,7 +63,7 @@ describe('UploadForm Component', () => {
     })
     
     // Check if loading status is displayed
-    const loadingStatus = screen.getByText('Uploading...')
+    const loadingStatus = screen.getByText('📤 Uploading...')
     expect(loadingStatus).toBeDefined()
     
     // Wait for success message
@@ -93,12 +89,12 @@ describe('UploadForm Component', () => {
     fireEvent.change(fileInput, { target: { files: [file] } })
     
     // Submit the form
-    const submitButton = screen.getByRole('button', { name: /upload/i })
+    const submitButton = screen.getByRole('button', { name: /upload file/i })
     fireEvent.click(submitButton)
     
     // Wait for error message
     await waitFor(() => {
-      const errorMessage = screen.getByText('❌ Upload failed')
+      const errorMessage = screen.getByText(/❌ Upload failed/)
       expect(errorMessage).toBeDefined()
     })
   })
@@ -117,12 +113,12 @@ describe('UploadForm Component', () => {
     fireEvent.change(fileInput, { target: { files: [file] } })
     
     // Submit the form
-    const submitButton = screen.getByRole('button', { name: /upload/i })
+    const submitButton = screen.getByRole('button', { name: /upload file/i })
     fireEvent.click(submitButton)
     
     // Wait for error message
     await waitFor(() => {
-      const errorMessage = screen.getByText('❌ Upload failed')
+      const errorMessage = screen.getByText(/❌ Upload failed/)
       expect(errorMessage).toBeDefined()
     })
   })
