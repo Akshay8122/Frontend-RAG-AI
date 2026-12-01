@@ -99,6 +99,22 @@ describe('UploadForm Component', () => {
     })
   })
 
+  it('shows the backend error message when the server rejects the file', async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'No extractable text found in the file (scanned PDFs are not supported).' }),
+    })
+    const { container } = render(<UploadForm />)
+    const file = new File(['%PDF'], 'scan.pdf', { type: 'application/pdf' })
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(fileInput, { target: { files: [file] } })
+    fireEvent.click(screen.getByRole('button', { name: /upload file/i }))
+    await waitFor(() => {
+      expect(screen.getByText(/❌ Upload failed: No extractable text/)).toBeDefined()
+    })
+  })
+
   it('handles network errors during upload', async () => {
     // Mock network error
     mockFetch.mockRejectedValueOnce(new Error('Network error'))

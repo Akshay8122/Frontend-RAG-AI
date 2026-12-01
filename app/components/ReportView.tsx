@@ -74,6 +74,7 @@
 
 "use client";
 import { useState } from "react";
+import { API_BASE_URL } from "../lib/api";
 
 export default function ReportView() {
   const [query, setQuery] = useState("");
@@ -91,7 +92,7 @@ export default function ReportView() {
 
       const endpoint = mode === "search" ? "search" : "answer";
       const res = await fetch(
-        `http://localhost:3006/${endpoint}?query=${encodeURIComponent(query)}`
+        `${API_BASE_URL}/${endpoint}?query=${encodeURIComponent(query)}`
       );
 
       if (!res.ok) throw new Error("Request failed");
@@ -172,7 +173,7 @@ export default function ReportView() {
               <p>{r.text.trim()}</p>
               {mode === "search" && r.metadata && (
                 <p className="text-sm text-gray-500 mt-2">
-                  <strong>Source:</strong> {r.metadata?.source || "N/A"} |{" "}
+                  <strong>Source:</strong> {r.filename || "N/A"} |{" "}
                   <strong>Score:</strong> {r.score?.toFixed(4)}
                 </p>
               )}

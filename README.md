@@ -35,9 +35,12 @@ Before running this application, ensure you have:
 
 The backend should expose these endpoints:
 
-- `POST /upload` - Upload documents for indexing
-- `GET /answer?query=...` - Get AI-generated answers (RAG)
+- `POST /upload` - Upload documents for indexing (`.pdf`, `.txt`, `.docx`, ≤10MB)
+- `GET /answer?query=...` - Get AI-generated answers (RAG) with `sources: [{ text, score, filename }]`
 - `GET /search?query=...` - Search for relevant document chunks
+
+Errors are returned as JSON `{ "error": "..." }` and shown to the user as-is.
+The backend's `CORS_ORIGIN` must include this app's origin (default `http://localhost:3000`).
 
 ## 🏁 Getting Started
 
@@ -135,12 +138,18 @@ The **ReportView** component offers two modes:
 
 ### Backend URL
 
-Update the backend URL in the components if your backend runs on a different port:
+The backend URL is read from `NEXT_PUBLIC_BACKEND_URL` (default `http://localhost:3006`), defined in
+`app/lib/api.ts`. Create `.env.local`:
 
-```typescript
-// In ChatBot.tsx, UploadForm.tsx, and ReportView.tsx
-const res = await fetch(`http://localhost:3006/endpoint`);
+```env
+NEXT_PUBLIC_BACKEND_URL=http://localhost:3006
 ```
+
+`NEXT_PUBLIC_*` values are inlined at build time — rebuild after changing it.
+
+> **Known issue:** `next build` fails with "Module parse failed" if the project path contains an
+> apostrophe (e.g. `Akshay's goal`) — a Next.js 15.4 bug in the favicon loader. `npm run dev` is
+> unaffected. Build from a path without `'` until Next.js is upgraded.
 
 ### Supported File Types
 

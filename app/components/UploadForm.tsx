@@ -1,5 +1,8 @@
 "use client";
 import { useState, useCallback } from "react";
+import { API_BASE_URL, NETWORK_ERROR, readError } from "../lib/api";
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // must match backend limit
 
 export default function UploadForm() {
   const [file, setFile] = useState<File | null>(null);
@@ -60,6 +63,10 @@ export default function UploadForm() {
       setStatus("❌ Please select a file first");
       return;
     }
+    if (file.size > MAX_FILE_SIZE) {
+      setStatus("❌ File too large (max 10MB)");
+      return;
+    }
 
     const formData = new FormData();
     formData.append("file", file);
@@ -67,12 +74,19 @@ export default function UploadForm() {
     try {
       setIsUploading(true);
       setStatus("📤 Uploading...");
-      const res = await fetch("http://localhost:3006/upload", {
-        method: "POST",
-        body: formData,
-      });
+      let res: Response;
+      try {
+        res = await fetch(`${API_BASE_URL}/upload`, {
+          method: "POST",
+          body: formData,
+        });
+      } catch {
+        throw new Error(NETWORK_ERROR);
+      }
 
-      if (!res.ok) throw new Error("Upload failed");
+      if (!res.ok) {
+        throw new Error(await readError(res, `HTTP ${res.status}`));
+      }
       const data = await res.json();
       setStatus(`✅ File uploaded successfully: ${data.filename || file.name}`);
       
@@ -83,7 +97,7 @@ export default function UploadForm() {
       }, 3000);
     } catch (err) {
       console.error(err);
-      setStatus("❌ Upload failed. Please ensure the backend is running on port 3006.");
+      setStatus(`❌ Upload failed: ${err instanceof Error ? err.message : "unknown error"}`);
     } finally {
       setIsUploading(false);
     }

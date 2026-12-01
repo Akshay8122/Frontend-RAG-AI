@@ -1,15 +1,14 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { API_BASE_URL, NETWORK_ERROR, readError, uniqueSources, type Source } from "../lib/api";
 
 interface Message {
   id: string;
   text: string;
   sender: "user" | "bot";
   timestamp: string;
-  sources?: Array<{
-    source: string;
-    score: number;
-  }>;
+  sources?: Source[];
+  isError?: boolean;
 }
 
 export default function ChatBot() {
@@ -52,16 +51,22 @@ export default function ChatBot() {
       timestamp: new Date().toISOString(),
     };
 
+    const query = input.trim();
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setIsLoading(true);
 
     try {
-      const res = await fetch(
-        `http://localhost:3006/answer?query=${encodeURIComponent(input)}`
-      );
+      let res: Response;
+      try {
+        res = await fetch(`${API_BASE_URL}/answer?query=${encodeURIComponent(query)}`);
+      } catch {
+        throw new Error(NETWORK_ERROR);
+      }
 
-      if (!res.ok) throw new Error("Request failed");
+      if (!res.ok) {
+        throw new Error(await readError(res, `Request failed (HTTP ${res.status}).`));
+      }
 
       const data = await res.json();
 
@@ -70,7 +75,7 @@ export default function ChatBot() {
         text: data.answer || "I couldn't find an answer to that question.",
         sender: "bot",
         timestamp: new Date().toISOString(),
-        sources: data.sources || [],
+        sources: Array.isArray(data.sources) ? uniqueSources(data.sources) : [],
       };
 
       setMessages((prev) => [...prev, botMessage]);
@@ -78,9 +83,10 @@ export default function ChatBot() {
       console.error(err);
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: "Sorry, I encountered an error. Please make sure you've uploaded a document first and the backend is running.",
+        text: `Sorry, something went wrong: ${err instanceof Error ? err.message : "unknown error"}`,
         sender: "bot",
         timestamp: new Date().toISOString(),
+        isError: true,
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
@@ -147,8 +153,11 @@ export default function ChatBot() {
               className={`max-w-[80%] rounded-lg px-4 py-3 shadow-sm ${
                 message.sender === "user"
                   ? "bg-blue-600 text-white"
-                  : "bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
+                  : message.isError
+                    ? "bg-red-50 dark:bg-red-900/30 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800"
+                    : "bg-white dark:bg-gray-700 text-gray-800 dark:text-gray-100"
               }`}
+              role={message.isError ? "alert" : undefined}
             >
               <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
                 {message.text}
@@ -163,8 +172,11 @@ export default function ChatBot() {
                       <div
                         key={idx}
                         className="text-xs text-gray-500 dark:text-gray-400"
+                        title={source.text}
                       >
-                        📄 {source.source} (Score: {source.score.toFixed(3)})
+                        📄 {source.filename || "document"}
+                        {typeof source.score === "number" &&
+                          ` (relevance: ${(source.score * 100).toFixed(0)}%)`}
                       </div>
                     ))}
                   </div>
